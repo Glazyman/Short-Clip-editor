@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f5f5f7" />
+  <title>Flooring reel editor</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <p class="eyebrow">Video</p>
+      <h1>Flooring reel editor</h1>
+      <p class="sub">Choose frame size, music, and options, add your clips, then tap <strong>Create export</strong>. Nothing runs until you do. Preview originals and the download when it is ready. <strong>Re-run export</strong> reuses the same uploads on the server.</p>
+    </header>
+
+    <section class="card card-elevated" id="accounts">
+      <div class="card-head">
+        <h2>Social accounts</h2>
+        <p class="hint">Use <strong>your own</strong> developer apps so this server can post on your behalf. Put OAuth keys in <code>env.local</code> (see below). Then connect each platform with <strong>Connect account</strong> here or with the same <a href="/connect">login links page</a> — both open the real site (Google, TikTok, etc.) so you can sign in.</p>
+      </div>
+
+      <details class="social-setup" id="social-setup">
+        <summary class="social-setup-summary">How to add your apps and redirect links</summary>
+        <div class="social-setup-body">
+          <ol class="setup-steps">
+            <li>Use the project’s <code>env.local</code> file (or copy from <code>.env.example</code> if you are starting fresh).</li>
+            <li>Set <code>PUBLIC_BASE_URL</code> to the exact site URL (what you type in the browser, no trailing slash). Example shown live: <strong id="socialPublicBaseUrl">—</strong></li>
+            <li>For each platform you want, open that platform’s developer console, create an OAuth app, and paste the matching <strong>redirect URL</strong> from the list below into “Authorized redirect URIs” (wording varies by site).</li>
+            <li>Copy the app’s client ID and secret into <code>env.local</code> using the variable names in the table.</li>
+            <li>Restart the server, reload this page, then press <strong>Connect account</strong> (or open <a href="/connect">login links</a>) and approve access in the browser.</li>
+          </ol>
+
+          <p class="setup-caption">Redirect URLs to register (one per platform)</p>
+          <ul id="oauthRedirectList" class="oauth-uri-list"></ul>
+
+          <p class="setup-caption">Environment variables in <code>env.local</code></p>
+          <div class="env-table-wrap">
+            <table class="env-var-table">
+              <thead>
+                <tr><th>Platform</th><th>Variables</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>YouTube</td><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td></tr>
+                <tr><td>TikTok</td><td><code>TIKTOK_CLIENT_KEY</code>, <code>TIKTOK_CLIENT_SECRET</code></td></tr>
+                <tr><td>Instagram</td><td><code>META_APP_ID</code>, <code>META_APP_SECRET</code> (Meta developer app)</td></tr>
+                <tr><td>LinkedIn</td><td><code>LINKEDIN_CLIENT_ID</code>, <code>LINKEDIN_CLIENT_SECRET</code></td></tr>
+                <tr><td>X</td><td><code>X_CLIENT_ID</code>, <code>X_CLIENT_SECRET</code> (posting may need paid API access)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint footnote-setup">Tokens are stored on this machine (see <code>DATA_DIR</code> / database). Use <code>SESSION_SECRET</code> and optionally <code>TOKEN_ENCRYPTION_KEY</code> in production.</p>
+        </div>
+      </details>
+
+      <p class="social-connect-lead">When a row shows <em>Needs API keys</em>, finish the steps above. When it shows <em>Not connected</em>, press <strong>Connect account</strong> to link your profile in the browser.</p>
+      <div id="social-status" class="social-grid"></div>
+    </section>
+
+    <section class="card card-elevated">
+      <div class="card-head">
+        <h2>Settings</h2>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="aspect">Frame size</label>
+        <select id="aspect" class="control control-select">
+          <option value="9:16" selected>Vertical 9:16 (1080×1920) — TikTok / Reels</option>
+          <option value="1:1">Square 1:1 (1080×1080)</option>
+          <option value="16:9">Landscape 16:9 (1920×1080)</option>
+          <option value="4:5">Portrait 4:5 (1080×1350)</option>
+          <option value="custom">Custom width × height</option>
+        </select>
+        <div id="customSize" class="custom-size hidden">
+          <label class="inline-field">Width <input type="number" id="tw" class="control control-input" min="240" max="3840" placeholder="1080" /></label>
+          <label class="inline-field">Height <input type="number" id="th" class="control control-input" min="240" max="3840" placeholder="1920" /></label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="musicMode">Background music</label>
+        <select id="musicMode" class="control control-select">
+          <option value="random" selected>Random from music folder</option>
+          <option value="library">Pick a specific track</option>
+          <option value="upload">Upload my own (.mp3 / .wav / .m4a)</option>
+          <option value="none">No background music</option>
+        </select>
+        <select id="musicLibrary" class="hidden music-library control control-select"></select>
+        <input type="file" id="musicFile" class="hidden music-file-input control-file" accept=".mp3,.wav,.m4a,audio/*" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="caption">Caption <span class="optional">optional</span></label>
+        <textarea id="caption" class="control control-textarea" rows="2" placeholder="e.g. Kitchen refinish"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="instructions">How should we edit? <span class="optional">optional</span></label>
+        <textarea id="instructions" class="control control-textarea" rows="4" placeholder="Examples:&#10;• Just add music — don’t cut anything&#10;• Trim silence on the final merged video&#10;• No music&#10;• Quieter background music"></textarea>
+        <p class="hint footnote">Hints are matched on-device (no cloud AI). Leave blank for defaults.</p>
+      </div>
+
+      <div class="post-targets" role="group" aria-labelledby="post-heading">
+        <h3 id="post-heading" class="post-heading">Post when done</h3>
+        <p class="hint post-heading-hint">Connect platforms in <strong>Social accounts</strong> first.</p>
+        <div class="post-chips">
+          <label class="chip-label"><input type="checkbox" name="post" value="youtube" /> YouTube</label>
+          <label class="chip-label"><input type="checkbox" name="post" value="tiktok" /> TikTok</label>
+          <label class="chip-label"><input type="checkbox" name="post" value="instagram" /> Instagram</label>
+          <label class="chip-label"><input type="checkbox" name="post" value="linkedin" /> LinkedIn</label>
+          <label class="chip-label"><input type="checkbox" name="post" value="twitter" /> X</label>
+        </div>
+      </div>
+
+      <div class="upload-block">
+        <h2 class="h2-upload">Videos</h2>
+        <div id="drop" class="drop">
+          <input type="file" id="file" multiple accept="video/mp4,video/quicktime,video/webm,video/*" hidden />
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l4 4m-4-4L8 8"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+          </div>
+          <p class="drop-title"><strong>Drop videos here</strong> or <button type="button" id="browse" class="btn-link">choose files</button></p>
+          <p class="hint drop-hint">Clips are not processed until you run the export below · MP4, MOV, WebM, MKV</p>
+        </div>
+        <div id="stagedWrap" class="staged-wrap hidden">
+          <p class="staged-heading">Selected videos</p>
+          <ul id="stagedList" class="staged-list" aria-live="polite"></ul>
+          <div class="run-actions">
+            <button type="button" id="runBtn" class="run-btn" disabled>Create export</button>
+            <button type="button" id="clearStagedBtn" class="btn-clear-staged">Clear</button>
+          </div>
+        </div>
+        <div id="progress" class="progress hidden"></div>
+        <div id="result" class="result hidden"></div>
+        <button type="button" id="reprocessBtn" class="reprocess-btn hidden">Re-run export</button>
+        <p id="externalEditHint" class="hint footnote hidden">For precise cuts, download originals and the export, then edit in iMovie, CapCut, or DaVinci Resolve.</p>
+      </div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

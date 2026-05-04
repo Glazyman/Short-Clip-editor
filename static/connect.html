@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f5f5f7" />
+  <title>Connect social accounts</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero connect-hero">
+      <p class="eyebrow"><a href="/" class="back-to-editor">← Back to editor</a></p>
+      <h1>Connect your accounts</h1>
+      <p class="sub">Each button is a normal <strong>login link</strong>: it opens YouTube/Google, TikTok, Meta, LinkedIn, or X so you can sign in and approve this app. When you finish, you land back on the editor with that platform connected.</p>
+      <p class="hint connect-prereq">The person running this server still adds OAuth <em>app</em> credentials to <code>env.local</code> once (client ID + secret from each developer console). That is not your password — it identifies this server to the platform. After that, <strong>you</strong> use the links below to connect <strong>your</strong> account.</p>
+    </header>
+
+    <section class="card card-elevated connect-card">
+      <div class="card-head">
+        <h2>Login links</h2>
+        <p class="hint">Use the same links in a new tab if the popup was blocked.</p>
+      </div>
+      <div id="connectLinkList" class="connect-link-list"></div>
+    </section>
+  </main>
+  <script>
+    const LABELS = {
+      youtube: "YouTube",
+      tiktok: "TikTok",
+      instagram: "Instagram",
+      linkedin: "LinkedIn",
+      twitter: "X (Twitter)",
+    };
+
+    async function main() {
+      const box = document.getElementById("connectLinkList");
+      if (!box) return;
+      box.innerHTML = "";
+      let data;
+      try {
+        const r = await fetch("/api/social/status");
+        data = await r.json();
+      } catch {
+        box.innerHTML = "<p class=\"hint\">Could not load status. Is the server running?</p>";
+        return;
+      }
+      for (const a of data.accounts || []) {
+        const row = document.createElement("div");
+        row.className = "connect-row";
+        const left = document.createElement("div");
+        left.className = "connect-row-left";
+        const strong = document.createElement("strong");
+        strong.textContent = LABELS[a.platform] || a.platform;
+        const pill = document.createElement("span");
+        pill.className = "social-status-pill" + (a.connected ? " is-connected" : "");
+        pill.textContent = a.connected ? "Connected" : a.configured ? "Not connected" : "Needs API keys";
+        left.appendChild(strong);
+        left.appendChild(document.createTextNode(" "));
+        left.appendChild(pill);
+
+        const right = document.createElement("div");
+        right.className = "connect-row-actions";
+        if (a.connected) {
+          const span = document.createElement("span");
+          span.className = "hint";
+          span.textContent = "Use editor to disconnect";
+          right.appendChild(span);
+        } else if (a.configured) {
+          const link = document.createElement("a");
+          link.className = "oauth-login-link";
+          link.href = "/api/social/" + a.platform + "/authorize";
+          link.textContent = "Log in with " + (LABELS[a.platform] || a.platform);
+          right.appendChild(link);
+        } else {
+          const span = document.createElement("span");
+          span.className = "hint";
+          span.textContent = "Set keys in env.local";
+          right.appendChild(span);
+        }
+        row.appendChild(left);
+        row.appendChild(right);
+        box.appendChild(row);
+      }
+    }
+    main();
+  </script>
+</body>
+</html>
